@@ -367,7 +367,7 @@ difference model is.
 For every family the suite (`tests/testthat/`) checks:
 
 - The R-side log-PMF and log-CCDF against a trusted external reference —
-  [`skellam::dskellam()`](https://rdrr.io/pkg/skellam/man/skellam.html)/`pskellam()`
+  [`skellam::dskellam()`](https://monty-se.github.io/skellam/reference/skellam.html)/`pskellam()`
   for Skellam, and a hand-derived, numerically stable log-space
   CDF-differencing reference for the discrete Laplace and discrete
   normal (`extraDistr::ddlaplace()` implements a *different* discrete
