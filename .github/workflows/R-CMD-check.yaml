@@ -133,6 +133,15 @@ jobs:
       # installing a binary rstan from RSPM does NOT bring it -- and without the
       # Boost headers rstan cannot compile a model. That is what made the first
       # run of this job pass in 68 seconds while every fit skipped.
+      #
+      # RcppEigen is pinned to 0.3.4.0.2. On 7 December 2026, every brm() fit
+      # in the suite that compiles through rstan failed to compile, with
+      # RcppEigen 0.5.0.1-1 (on CRAN from 3 December). The run of 30 November,
+      # with RcppEigen 0.3.4.0.2 and the same versions of rstan, StanHeaders,
+      # R, and g++, passed. The log of the failing run shows only the end of
+      # the compiler output, which refers to line 21 of the StanHeaders file
+      # dense_e_metric.hpp. Remove the pin once rstan or StanHeaders compiles
+      # against RcppEigen 0.5.
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: |
@@ -140,7 +149,7 @@ jobs:
             any::rstan
             any::cmdstanr
             any::BH
-            any::RcppEigen
+            RcppEigen@0.3.4.0.2
             any::StanHeaders
           needs: check
 
@@ -178,10 +187,20 @@ jobs:
       # machine without a toolchain but turns this job into a silent no-op if it
       # ever lacks one: every fit skips and the job reports success. This job
       # exists to run those fits, so a broken toolchain is a failure, not a skip.
+      #
+      # The model below has a parameter and is sampled briefly. On 7 December
+      # 2026, rstan compiled the parameterless `model {}` previously used here,
+      # and every brm() fit that compiles through rstan then failed to compile.
       - name: Verify the Stan toolchain before checking
         run: |
           ok <- tryCatch(
-            { rstan::stan_model(model_code = "model {}"); TRUE },
+            {
+              mod <- rstan::stan_model(
+                model_code = "parameters { real x; } model { x ~ std_normal(); }"
+              )
+              rstan::sampling(mod, chains = 1, iter = 100, refresh = 0)
+              TRUE
+            },
             error = function(e) { message(conditionMessage(e)); FALSE }
           )
           if (!ok) {
